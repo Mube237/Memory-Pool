@@ -3,13 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Memory-Pool</title>
-  <script src="https://cloudflare.com"></script>
-  <script src="https://unpkg.com"></script>
+  <title>Visitor Memory-Pool</title>
+  <script>
+    const libs = [
+      "https://" + "https://cloudflare.com" + "/ajax/libs/p5.js/1.9.4/p5.min.js",
+      "https://" + "unpkg.com" + "/ml5@1/dist/ml5.min.js"
+    ];
+    libs.forEach(u => document.write('<script src="' + u + '"><\/script>'));
+  </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: #050505; color: #e5e5e5; font-family: monospace;
-           display: grid; place-items: center; height: 100vh; overflow: hidden; }
+    body { background: #050505; display: grid; place-items: center; height: 100vh; overflow: hidden; }
     canvas { max-width: 100vw; max-height: 100vh; object-fit: contain; }
   </style>
 </head>
