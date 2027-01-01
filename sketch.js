@@ -34,10 +34,15 @@ function draw() {
 
 
 
-
 function renderMosaic(ts) {
-  const gw = Math.ceil(W / ts), gh = Math.ceil(H / ts);
-  let low = cam.get(); low.resize(gw, gh); low.loadPixels();
+  const gw = Math.ceil(width / ts), gh = Math.ceil(height / ts);
+  const camRatio = cam.width / cam.height, winRatio = width / height;
+  let sx = 0, sy = 0, sw = cam.width, sh = cam.height;
+  if (winRatio > camRatio) { sh = cam.width / winRatio; sy = (cam.height - sh) / 2; }
+  else { sw = cam.height * winRatio; sx = (cam.width - sw) / 2; }
+  let low = createImage(gw, gh);
+  low.copy(cam, sx, sy, sw, sh, 0, 0, gw, gh);
+  low.loadPixels();
   if (!low.pixels.length) return;
   for (let y = 0; y < gh; y++) {
     for (let x = 0; x < gw; x++) {
