@@ -1,5 +1,4 @@
-let cam, faceMesh, faces = [], pool = [], lastSnap = 0, tileSize = 12;
-const W = 960, H = 720;
+let cam, faceMesh, faces = [], pool = [], lastSnap = 0, tileSize = 6;
 
 function colorDistSq(a, b) {
   const dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2];
@@ -7,7 +6,7 @@ function colorDistSq(a, b) {
 }
 
 async function setup() {
-  createCanvas(W, H);
+  createCanvas(windowWidth, windowHeight);
   cam = createCapture(VIDEO); cam.size(320, 240); cam.hide();
   faceMesh = ml5.faceMesh({ maxFaces: 6, refineLandmarks: false }, () => faceMesh.detectStart(cam, r => faces = r));
   await TileDB.init();
@@ -16,12 +15,14 @@ async function setup() {
   }));
 }
 
+function windowResized() { resizeCanvas(windowWidth, windowHeight); }
+
 function draw() {
   background(5);
-  let targetTile = 12;
+  let targetTile = 6;
   if (faces.length > 0) {
     const maxW = Math.max(...faces.map(f => f.box.width));
-    targetTile = constrain(map(maxW, 35, 150, 12, 48), 12, 48);
+    targetTile = constrain(map(maxW, 35, 150, 6, 48), 6, 48);
     if (millis() - lastSnap > 1200) {
       faces.forEach(f => captureVisitor(f.box));
       lastSnap = millis();
