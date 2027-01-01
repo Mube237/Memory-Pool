@@ -37,15 +37,16 @@ function draw() {
   tileSize = lerp(tileSize, targetTile, 0.12);
   renderMosaic(Math.max(8, Math.round(tileSize)));
 }
-
 function renderMosaic(ts) {
   const gw = Math.max(1, Math.ceil(width / ts)), gh = Math.max(1, Math.ceil(height / ts));
-  const camRatio = cam.width / cam.height, winRatio = width / height;
-  let sx = 0, sy = 0, sw = cam.width, sh = cam.height;
-  if (winRatio > camRatio) { sh = cam.width / winRatio; sy = (cam.height - sh) / 2; }
-  else { sw = cam.height * winRatio; sx = (cam.width - sw) / 2; }
+  const vw = cam.elt.videoWidth, vh = cam.elt.videoHeight;
+  if (!vw || !vh) return;
+  const camRatio = vw / vh, winRatio = width / height;
+  let sx = 0, sy = 0, sw = vw, sh = vh;
+  if (winRatio > camRatio) { sh = vw / winRatio; sy = (vh - sh) / 2; }
+  else { sw = vh * winRatio; sx = (vw - sw) / 2; }
   if (low.width !== gw || low.height !== gh) low = createImage(gw, gh);
-  low.copy(cam, Math.floor(sx), Math.floor(sy), Math.floor(sw), Math.floor(sh), 0, 0, gw, gh);
+  low.drawingContext.drawImage(cam.elt, sx, sy, sw, sh, 0, 0, gw, gh);
   low.loadPixels();
   if (!low.pixels.length) return;
   for (let y = 0; y < gh; y++) {
@@ -63,6 +64,7 @@ function renderMosaic(ts) {
     }
   }
 }
+
 
 function captureVisitor(box) {
   const sx = constrain(box.xMin, 0, cam.width - 1), sy = constrain(box.yMin, 0, cam.height - 1);
