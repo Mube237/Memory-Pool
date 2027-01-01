@@ -10,24 +10,27 @@ async function setup() {
   pixelDensity(1);
   low = createImage(1, 1);
   cam = createCapture(VIDEO); cam.size(320, 240); cam.hide();
-  faceMesh = ml5.faceMesh({ maxFaces: 6, refineLandmarks: false }, () => faceMesh.detectStart(cam, r => faces = r));
-  await TileDB.init();
-  (await TileDB.loadAll()).forEach(item => item.rgb && loadImage(item.dataUrl, img => {
-    let g = createGraphics(64, 64); g.image(img, 0, 0, 64, 64); pool.push({ rgb: item.rgb, img: g });
-  }));
+  faceMesh = ml5.faceMesh({ maxFaces: 6, refineLandmarks: false }, () => faceMesh.detectStart(cam, r => faces = r || []));
+  try {
+    await TileDB.init();
+    (await TileDB.loadAll()).forEach(item => item.rgb && loadImage(item.dataUrl, img => {
+      let g = createGraphics(64, 64); g.image(img, 0, 0, 64, 64); pool.push({ rgb: item.rgb, img: g });
+    }));
+  } catch (e) { console.warn("Storage disabled, running in-memory:", e); }
 }
 
 function windowResized() { resizeCanvas(windowWidth, windowHeight); }
 
 function draw() {
   background(5);
-  if (!cam || !cam.width || !cam.height) return;
+  if (!cam || !cam.elt || cam.elt.readyState < 2 || !cam.width) return;
   let targetTile = 10;
-  if (faces.length > 0) {
-    const maxW = Math.max(...faces.map(f => f.box.width));
+  const validFaces = faces.filter(f => f && f.box && f.box.width > 10 && f.box.height > 10);
+  if (validFaces.length > 0) {
+    const maxW = Math.max(...validFaces.map(f => f.box.width));
     targetTile = constrain(map(maxW, 35, 150, 10, 48), 10, 48);
     if (millis() - lastSnap > 1200) {
-      faces.forEach(f => captureVisitor(f.box));
+      validFaces.forEach(f => captureVisitor(f.box));
       lastSnap = millis();
     }
   }
@@ -35,15 +38,14 @@ function draw() {
   renderMosaic(Math.max(8, Math.round(tileSize)));
 }
 
-
 function renderMosaic(ts) {
-  const gw = Math.ceil(width / ts), gh = Math.ceil(height / ts);
+  const gw = Math.max(1, Math.ceil(width / ts)), gh = Math.max(1, Math.ceil(height / ts));
   const camRatio = cam.width / cam.height, winRatio = width / height;
   let sx = 0, sy = 0, sw = cam.width, sh = cam.height;
   if (winRatio > camRatio) { sh = cam.width / winRatio; sy = (cam.height - sh) / 2; }
   else { sw = cam.height * winRatio; sx = (cam.width - sw) / 2; }
-  if (low.width !== gw || low.height !== gh) low.resize(gw, gh);
-  low.copy(cam, sx, sy, sw, sh, 0, 0, gw, gh);
+  if (low.width !== gw || low.height !== gh) low = createImage(gw, gh);
+  low.copy(cam, Math.floor(sx), Math.floor(sy), Math.floor(sw), Math.floor(sh), 0, 0, gw, gh);
   low.loadPixels();
   if (!low.pixels.length) return;
   for (let y = 0; y < gh; y++) {
@@ -63,21 +65,21 @@ function renderMosaic(ts) {
 }
 
 function captureVisitor(box) {
+  const sx = constrain(box.xMin, 0, cam.width - 1), sy = constrain(box.yMin, 0, cam.height - 1);
+  const sw = constrain(box.width, 1, cam.width - sx), sh = constrain(box.height, 1, cam.height - sy);
   let g = createGraphics(64, 64);
   g.translate(64, 0); g.scale(-1, 1);
-  g.image(cam, 0, 0, 64, 64, box.xMin, box.yMin, box.width, box.height);
+  g.image(cam, 0, 0, 64, 64, sx, sy, sw, sh);
   g.loadPixels();
   let r = 0, gr = 0, b = 0;
   for (let i = 0; i < g.pixels.length; i += 4) { r += g.pixels[i]; gr += g.pixels[i + 1]; b += g.pixels[i + 2]; }
   let rgb = [r / 4096, gr / 4096, b / 4096];
   pool.push({ rgb, img: g });
-  TileDB.add(rgb, g.canvas.toDataURL("image/jpeg", 0.75));
+  if (TileDB.db) TileDB.add(rgb, g.canvas.toDataURL("image/jpeg", 0.75));
 }
 
 function keyPressed() {
   if (keyIsDown(SHIFT) && key === "E") TileDB.exportCollage(pool);
-  if (keyIsDown(SHIFT) && key === "R") TileDB.clear().then(() => { pool.forEach(p => p.img.remove()); pool = []; });
+  if (keyIsDown(SHIFT) && key === "R" && TileDB.db) TileDB.clear().then(() => { pool.forEach(p => p.img.remove()); pool = []; });
 }
-
-
 
