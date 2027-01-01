@@ -1,4 +1,4 @@
-let cam, faceMesh, faces = [], pool = [], prevNose = null, stillFrames = 0, lastSnap = 0, tileSize = 48;
+let cam, faceMesh, faces = [], pool = [], prevNose = null, stillFrames = 0, lastSnap = 0, tileSize = 12;
 const W = 960, H = 720;
 
 function colorDistSq(a, b) {
@@ -18,10 +18,10 @@ async function setup() {
 
 function draw() {
   background(5);
-  let targetTile = 48;
+  let targetTile = 12;
   if (faces.length > 0) {
     const f = faces[0], nose = f.keypoints[1];
-    targetTile = constrain(map(f.box.width, 35, 150, 48, 12), 12, 48);
+    targetTile = constrain(map(f.box.width, 35, 150, 12, 48), 12, 48);
     if (millis() - lastSnap > 4000) {
       stillFrames = (prevNose && dist(nose.x, nose.y, prevNose.x, prevNose.y) < 3) ? stillFrames + 1 : 0;
       prevNose = { x: nose.x, y: nose.y };
@@ -31,6 +31,7 @@ function draw() {
   tileSize = lerp(tileSize, targetTile, 0.12);
   renderMosaic(Math.round(tileSize));
 }
+
 
 function renderMosaic(ts) {
   const gw = Math.ceil(W / ts), gh = Math.ceil(H / ts);
