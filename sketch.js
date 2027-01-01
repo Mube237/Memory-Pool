@@ -1,4 +1,4 @@
-let cam, faceMesh, faces = [], pool = [], lastSnap = 0, tileSize = 6;
+let cam, faceMesh, faces = [], pool = [], lastSnap = 0, tileSize = 10, low;
 
 function colorDistSq(a, b) {
   const dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2];
@@ -7,6 +7,8 @@ function colorDistSq(a, b) {
 
 async function setup() {
   createCanvas(windowWidth, windowHeight);
+  pixelDensity(1);
+  low = createImage(1, 1);
   cam = createCapture(VIDEO); cam.size(320, 240); cam.hide();
   faceMesh = ml5.faceMesh({ maxFaces: 6, refineLandmarks: false }, () => faceMesh.detectStart(cam, r => faces = r));
   await TileDB.init();
@@ -19,19 +21,19 @@ function windowResized() { resizeCanvas(windowWidth, windowHeight); }
 
 function draw() {
   background(5);
-  let targetTile = 6;
+  if (!cam || !cam.width || !cam.height) return;
+  let targetTile = 10;
   if (faces.length > 0) {
     const maxW = Math.max(...faces.map(f => f.box.width));
-    targetTile = constrain(map(maxW, 35, 150, 6, 48), 6, 48);
+    targetTile = constrain(map(maxW, 35, 150, 10, 48), 10, 48);
     if (millis() - lastSnap > 1200) {
       faces.forEach(f => captureVisitor(f.box));
       lastSnap = millis();
     }
   }
   tileSize = lerp(tileSize, targetTile, 0.12);
-  renderMosaic(Math.round(tileSize));
+  renderMosaic(Math.max(8, Math.round(tileSize)));
 }
-
 
 
 function renderMosaic(ts) {
@@ -40,7 +42,7 @@ function renderMosaic(ts) {
   let sx = 0, sy = 0, sw = cam.width, sh = cam.height;
   if (winRatio > camRatio) { sh = cam.width / winRatio; sy = (cam.height - sh) / 2; }
   else { sw = cam.height * winRatio; sx = (cam.width - sw) / 2; }
-  let low = createImage(gw, gh);
+  if (low.width !== gw || low.height !== gh) low.resize(gw, gh);
   low.copy(cam, sx, sy, sw, sh, 0, 0, gw, gh);
   low.loadPixels();
   if (!low.pixels.length) return;
@@ -76,3 +78,6 @@ function keyPressed() {
   if (keyIsDown(SHIFT) && key === "E") TileDB.exportCollage(pool);
   if (keyIsDown(SHIFT) && key === "R") TileDB.clear().then(() => { pool.forEach(p => p.img.remove()); pool = []; });
 }
+
+
+
