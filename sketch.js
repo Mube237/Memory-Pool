@@ -22,15 +22,16 @@ function draw() {
   if (faces.length > 0) {
     const f = faces[0], nose = f.keypoints[1];
     targetTile = constrain(map(f.box.width, 35, 150, 12, 48), 12, 48);
-    if (millis() - lastSnap > 4000) {
-      stillFrames = (prevNose && dist(nose.x, nose.y, prevNose.x, prevNose.y) < 3) ? stillFrames + 1 : 0;
+    if (millis() - lastSnap > 1000) {
+      stillFrames = (prevNose && dist(nose.x, nose.y, prevNose.x, prevNose.y) < 6) ? stillFrames + 1 : 0;
       prevNose = { x: nose.x, y: nose.y };
-      if (stillFrames > 35) { captureVisitor(f.box); stillFrames = 0; lastSnap = millis(); }
+      if (stillFrames > 10) { captureVisitor(f.box); stillFrames = 0; lastSnap = millis(); }
     }
   }
   tileSize = lerp(tileSize, targetTile, 0.12);
   renderMosaic(Math.round(tileSize));
 }
+
 
 
 function renderMosaic(ts) {
