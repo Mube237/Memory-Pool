@@ -1,4 +1,4 @@
-let cam, faceMesh, faces = [], pool = [], prevNose = null, stillFrames = 0, lastSnap = 0, tileSize = 12;
+let cam, faceMesh, faces = [], pool = [], lastSnap = 0, tileSize = 12;
 const W = 960, H = 720;
 
 function colorDistSq(a, b) {
@@ -9,7 +9,7 @@ function colorDistSq(a, b) {
 async function setup() {
   createCanvas(W, H);
   cam = createCapture(VIDEO); cam.size(320, 240); cam.hide();
-  faceMesh = ml5.faceMesh({ maxFaces: 2, refineLandmarks: false }, () => faceMesh.detectStart(cam, r => faces = r));
+  faceMesh = ml5.faceMesh({ maxFaces: 6, refineLandmarks: false }, () => faceMesh.detectStart(cam, r => faces = r));
   await TileDB.init();
   (await TileDB.loadAll()).forEach(item => item.rgb && loadImage(item.dataUrl, img => {
     let g = createGraphics(64, 64); g.image(img, 0, 0, 64, 64); pool.push({ rgb: item.rgb, img: g });
@@ -20,17 +20,17 @@ function draw() {
   background(5);
   let targetTile = 12;
   if (faces.length > 0) {
-    const f = faces[0], nose = f.keypoints[1];
-    targetTile = constrain(map(f.box.width, 35, 150, 12, 48), 12, 48);
-    if (millis() - lastSnap > 1000) {
-      stillFrames = (prevNose && dist(nose.x, nose.y, prevNose.x, prevNose.y) < 6) ? stillFrames + 1 : 0;
-      prevNose = { x: nose.x, y: nose.y };
-      if (stillFrames > 10) { captureVisitor(f.box); stillFrames = 0; lastSnap = millis(); }
+    const maxW = Math.max(...faces.map(f => f.box.width));
+    targetTile = constrain(map(maxW, 35, 150, 12, 48), 12, 48);
+    if (millis() - lastSnap > 1200) {
+      faces.forEach(f => captureVisitor(f.box));
+      lastSnap = millis();
     }
   }
   tileSize = lerp(tileSize, targetTile, 0.12);
   renderMosaic(Math.round(tileSize));
 }
+
 
 
 
